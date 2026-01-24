@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\RedirectController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,10 @@ Route::livewire('dashboard', 'dashboard')
 Route::livewire('analytics/{urlId}', 'url-analytics')
     ->middleware(['auth', 'verified'])
     ->name('url.analytics');
+
+Route::get('/urls/{url}/qr/download', [QrCodeController::class, 'download'])
+    ->middleware(['auth', 'verified'])
+    ->name('url.qr.download');
 
 require __DIR__.'/settings.php';
 

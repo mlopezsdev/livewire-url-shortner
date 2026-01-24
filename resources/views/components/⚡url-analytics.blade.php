@@ -2,6 +2,7 @@
 
 use App\Models\Url;
 use App\Models\UrlClick;
+use App\Services\QrCodeService;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -26,6 +27,10 @@ class extends Component
     public array $clicksPerDay = [];
 
     public bool $confirmingDeletion = false;
+
+    public bool $showQrCodeModal = false;
+
+    public string $qrCodeSvg = '';
 
     /**
      * Load the URL and verify ownership.
@@ -150,6 +155,41 @@ class extends Component
 
         $this->redirect(route('dashboard'), navigate: true);
     }
+
+    /**
+     * Generate and show QR code for the current URL.
+     */
+    public function generateQrCode(): void
+    {
+        if (! $this->url) {
+            return;
+        }
+
+        $qrCodeService = app(QrCodeService::class);
+        $this->qrCodeSvg = $qrCodeService->generateQrCodeForUrl($this->url);
+        $this->showQrCodeModal = true;
+    }
+
+    /**
+     * Close the QR code modal.
+     */
+    public function closeQrModal(): void
+    {
+        $this->showQrCodeModal = false;
+        $this->qrCodeSvg = '';
+    }
+
+    /**
+     * Get the QR tracking URL.
+     */
+    public function getQrUrl(): string
+    {
+        if (! $this->url) {
+            return '';
+        }
+
+        return url($this->url->short_code).'?qr=1';
+    }
 }; ?>
 
 <div class="space-y-6">
@@ -162,6 +202,11 @@ class extends Component
                 </flux:button>
             </div>
             <flux:heading size="xl">URL Analytics</flux:heading>
+        </div>
+        <div>
+            <flux:button wire:click="generateQrCode" variant="primary" icon="qr-code">
+                Generate QR Code
+            </flux:button>
         </div>
     </div>
 
@@ -414,6 +459,78 @@ class extends Component
             Delete URL
         </flux:button>
     </div>
+
+    {{-- QR Code Modal --}}
+    @if ($showQrCodeModal)
+        <div
+            class="fixed inset-0 z-50 overflow-y-auto"
+            aria-labelledby="qr-modal-title"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                {{-- Background overlay --}}
+                <div
+                    class="fixed inset-0 bg-zinc-900/75 transition-opacity"
+                    wire:click="closeQrModal"
+                ></div>
+
+                {{-- Modal panel --}}
+                <div class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md sm:align-middle">
+                    <div class="px-6 py-6">
+                        <div class="text-center">
+                            <div class="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30 mb-4">
+                                <flux:icon name="qr-code" class="h-6 w-6 text-green-600 dark:text-green-400" />
+                            </div>
+                            <flux:heading size="lg" id="qr-modal-title">QR Code</flux:heading>
+                            <flux:text class="mt-2">
+                                Scan this QR code to open the shortened URL
+                            </flux:text>
+
+                            {{-- Short URL Display --}}
+                            <div class="mt-4 p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800">
+                                <p class="text-sm font-mono text-blue-600 dark:text-blue-400 break-all">
+                                    {{ $this->getFullUrl() }}
+                                </p>
+                            </div>
+
+                            {{-- QR Code Image --}}
+                            <div class="mt-4 flex justify-center">
+                                <div class="p-4 bg-white rounded-lg">
+                                    {!! $qrCodeSvg !!}
+                                </div>
+                            </div>
+
+                            {{-- Current QR Scan Count --}}
+                            <div class="mt-4 p-3 rounded-lg bg-green-50 dark:bg-green-900/20">
+                                <p class="text-sm text-green-700 dark:text-green-400">
+                                    <flux:icon name="qr-code" class="w-4 h-4 inline mr-1" />
+                                    {{ number_format($qrScans) }} QR {{ Str::plural('scan', $qrScans) }} so far
+                                </p>
+                            </div>
+
+                            {{-- Info Text --}}
+                            <flux:text class="mt-4 text-xs">
+                                QR code scans are tracked separately from regular clicks
+                            </flux:text>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:justify-center gap-3 px-6 py-4 bg-zinc-50 dark:bg-zinc-800/50">
+                        <flux:button
+                            href="{{ route('url.qr.download', $urlId) }}"
+                            variant="primary"
+                            icon="arrow-down-tray"
+                        >
+                            Download PNG
+                        </flux:button>
+                        <flux:button wire:click="closeQrModal" variant="ghost">
+                            Close
+                        </flux:button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Delete Confirmation Modal --}}
     @if ($confirmingDeletion)
