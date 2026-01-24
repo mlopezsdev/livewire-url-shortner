@@ -11,6 +11,10 @@ Route::livewire('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
+Route::livewire('analytics/{urlId}', 'url-analytics')
+    ->middleware(['auth', 'verified'])
+    ->name('url.analytics');
+
 require __DIR__.'/settings.php';
 
 // Short URL redirect route - MUST be last to avoid conflicts

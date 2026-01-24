@@ -71,4 +71,34 @@ class Url extends Model
     {
         return $this->clicks()->where('is_qr_scan', true)->count();
     }
+
+    /**
+     * Get the number of regular (non-QR) clicks for this URL.
+     */
+    public function getRegularClicksCount(): int
+    {
+        return $this->clicks()->where('is_qr_scan', false)->count();
+    }
+
+    /**
+     * Get the percentage breakdown of clicks.
+     *
+     * @return array{regular: float, qr: float}
+     */
+    public function getClicksPercentage(): array
+    {
+        $total = $this->getClicksCount();
+
+        if ($total === 0) {
+            return ['regular' => 0, 'qr' => 0];
+        }
+
+        $regular = $this->getRegularClicksCount();
+        $qr = $this->getQrScansCount();
+
+        return [
+            'regular' => round(($regular / $total) * 100, 1),
+            'qr' => round(($qr / $total) * 100, 1),
+        ];
+    }
 }

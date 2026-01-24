@@ -232,14 +232,26 @@ new class extends Component
                                     {{ $url->created_at->diffForHumans() }}
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <flux:button
-                                        wire:click="confirmDelete({{ $url->id }})"
-                                        variant="ghost"
-                                        size="sm"
-                                        class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20"
-                                    >
-                                        <flux:icon name="trash" class="w-4 h-4" />
-                                    </flux:button>
+                                    <div class="flex items-center justify-end gap-1">
+                                        <flux:button
+                                            href="{{ route('url.analytics', $url->id) }}"
+                                            variant="ghost"
+                                            size="sm"
+                                            class="text-zinc-600 hover:text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-300 dark:hover:bg-zinc-800"
+                                            title="View Analytics"
+                                        >
+                                            <flux:icon name="chart-bar" class="w-4 h-4" />
+                                        </flux:button>
+                                        <flux:button
+                                            wire:click="confirmDelete({{ $url->id }})"
+                                            variant="ghost"
+                                            size="sm"
+                                            class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20"
+                                            title="Delete URL"
+                                        >
+                                            <flux:icon name="trash" class="w-4 h-4" />
+                                        </flux:button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -263,14 +275,24 @@ new class extends Component
                                     {{ Str::limit($url->original_url, 40) }}
                                 </a>
                             </div>
-                            <flux:button
-                                wire:click="confirmDelete({{ $url->id }})"
-                                variant="ghost"
-                                size="sm"
-                                class="text-red-600 hover:text-red-700 dark:text-red-400"
-                            >
-                                <flux:icon name="trash" class="w-4 h-4" />
-                            </flux:button>
+                            <div class="flex items-center gap-1">
+                                <flux:button
+                                    href="{{ route('url.analytics', $url->id) }}"
+                                    variant="ghost"
+                                    size="sm"
+                                    class="text-zinc-600 hover:text-zinc-700 dark:text-zinc-400"
+                                >
+                                    <flux:icon name="chart-bar" class="w-4 h-4" />
+                                </flux:button>
+                                <flux:button
+                                    wire:click="confirmDelete({{ $url->id }})"
+                                    variant="ghost"
+                                    size="sm"
+                                    class="text-red-600 hover:text-red-700 dark:text-red-400"
+                                >
+                                    <flux:icon name="trash" class="w-4 h-4" />
+                                </flux:button>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-2">
