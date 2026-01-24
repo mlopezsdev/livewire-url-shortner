@@ -42,6 +42,7 @@ new class extends Component
             $this->showResult = true;
 
             $this->dispatch('url-generated');
+            $this->dispatch('url-created');
         } catch (Exception $e) {
             $this->errorMessage = $e->getMessage();
         }
