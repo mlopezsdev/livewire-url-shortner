@@ -1,10 +1,18 @@
 <?php
 
 use App\Services\UrlShortenerService;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 new class extends Component
 {
+    #[Validate([
+        'originalUrl' => ['required', 'url', 'max:2000'],
+    ], message: [
+        'originalUrl.required' => 'Please enter a URL to shorten.',
+        'originalUrl.url' => 'Please enter a valid URL (including http:// or https://).',
+        'originalUrl.max' => 'URL cannot exceed 2000 characters.',
+    ])]
     public string $originalUrl = '';
 
     public string $generatedShortUrl = '';
@@ -16,6 +24,20 @@ new class extends Component
     public bool $showResult = false;
 
     /**
+     * Validate URL on blur.
+     */
+    public function updatedOriginalUrl(): void
+    {
+        $this->errorMessage = '';
+
+        if (empty($this->originalUrl)) {
+            return;
+        }
+
+        $this->validateOnly('originalUrl');
+    }
+
+    /**
      * Shorten the provided URL.
      */
     public function shorten(UrlShortenerService $urlShortenerService): void
@@ -23,13 +45,7 @@ new class extends Component
         $this->errorMessage = '';
         $this->showResult = false;
 
-        $this->validate([
-            'originalUrl' => ['required', 'url', 'max:2000'],
-        ], [
-            'originalUrl.required' => 'Please enter a URL to shorten.',
-            'originalUrl.url' => 'Please enter a valid URL (including http:// or https://).',
-            'originalUrl.max' => 'URL cannot exceed 2000 characters.',
-        ]);
+        $this->validate();
 
         try {
             $url = $urlShortenerService->createShortUrl(
@@ -58,6 +74,7 @@ new class extends Component
         $this->shortCode = '';
         $this->errorMessage = '';
         $this->showResult = false;
+        $this->resetValidation();
     }
 };
 ?>
@@ -79,7 +96,9 @@ new class extends Component
                 class="space-y-3"
             >
                 <div class="flex items-center gap-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
+                    <label for="short-url-result" class="sr-only">Your shortened URL</label>
                     <input
+                        id="short-url-result"
                         type="text"
                         value="{{ $generatedShortUrl }}"
                         readonly
@@ -92,7 +111,8 @@ new class extends Component
                             copied = true;
                             setTimeout(() => copied = false, 2000);
                         "
-                        class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg font-medium text-sm hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-colors"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg font-medium text-sm hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-zinc-900"
+                        :aria-label="copied ? 'Copied to clipboard' : 'Copy short URL to clipboard'"
                     >
                         <template x-if="!copied">
                             <span class="flex items-center gap-2">
@@ -114,6 +134,29 @@ new class extends Component
                 </p>
             </div>
 
+            {{-- Guest Sign-up Prompt --}}
+            @guest
+                <div class="pt-4 border-t border-zinc-200 dark:border-zinc-700">
+                    <div class="text-center space-y-3">
+                        <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                            <flux:icon name="chart-bar" class="w-4 h-4 inline mr-1" />
+                            Want to track clicks and generate QR codes?
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                            <flux:button href="{{ route('register') }}" variant="primary" size="sm">
+                                Create Free Account
+                            </flux:button>
+                            <flux:button href="{{ route('login') }}" variant="ghost" size="sm">
+                                Sign In
+                            </flux:button>
+                        </div>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-500">
+                            Free forever. No credit card required.
+                        </p>
+                    </div>
+                </div>
+            @endguest
+
             <div class="pt-4">
                 <flux:button
                     wire:click="resetForm"
@@ -134,19 +177,28 @@ new class extends Component
 
             <form wire:submit="shorten" class="space-y-4">
                 <div>
+                    <label for="original-url" class="sr-only">URL to shorten</label>
                     <flux:input
-                        wire:model="originalUrl"
+                        id="original-url"
+                        wire:model.blur="originalUrl"
                         type="url"
                         placeholder="https://example.com/your-long-url"
                         autofocus
+                        aria-describedby="url-error"
                     />
 
                     @error('originalUrl')
-                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        <p id="url-error" class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+                            <flux:icon name="exclamation-circle" class="w-4 h-4 inline mr-1" />
+                            {{ $message }}
+                        </p>
                     @enderror
 
                     @if ($errorMessage)
-                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $errorMessage }}</p>
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+                            <flux:icon name="exclamation-circle" class="w-4 h-4 inline mr-1" />
+                            {{ $errorMessage }}
+                        </p>
                     @endif
                 </div>
 
@@ -154,6 +206,8 @@ new class extends Component
                     type="submit"
                     variant="primary"
                     class="w-full"
+                    wire:loading.attr="disabled"
+                    wire:target="shorten"
                 >
                     <span wire:loading.remove wire:target="shorten">
                         Shorten URL

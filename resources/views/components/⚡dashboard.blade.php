@@ -258,8 +258,8 @@ new class extends Component
                                                 copied = true;
                                                 setTimeout(() => copied = false, 2000);
                                             "
-                                            class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
-                                            title="Copy to clipboard"
+                                            class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-zinc-900"
+                                            :aria-label="copied ? 'Copied to clipboard' : 'Copy short URL to clipboard'"
                                         >
                                             <template x-if="!copied">
                                                 <flux:icon name="clipboard" class="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
@@ -267,6 +267,7 @@ new class extends Component
                                             <template x-if="copied">
                                                 <flux:icon name="check" class="w-4 h-4 text-green-500" />
                                             </template>
+                                            <span class="sr-only" x-text="copied ? 'Copied!' : 'Copy to clipboard'"></span>
                                         </button>
                                     </div>
                                 </td>
@@ -282,19 +283,22 @@ new class extends Component
                                     <div class="flex items-center justify-end gap-1">
                                         <flux:button
                                             wire:click="showQrCode({{ $url->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="showQrCode({{ $url->id }})"
                                             variant="ghost"
                                             size="sm"
                                             class="text-zinc-600 hover:text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-300 dark:hover:bg-zinc-800"
-                                            title="Generate QR Code"
+                                            aria-label="Generate QR Code for {{ Str::limit($url->original_url, 30) }}"
                                         >
-                                            <flux:icon name="qr-code" class="w-4 h-4" />
+                                            <flux:icon wire:loading.remove wire:target="showQrCode({{ $url->id }})" name="qr-code" class="w-4 h-4" />
+                                            <flux:icon wire:loading wire:target="showQrCode({{ $url->id }})" name="arrow-path" class="w-4 h-4 animate-spin" />
                                         </flux:button>
                                         <flux:button
                                             href="{{ route('url.analytics', $url->id) }}"
                                             variant="ghost"
                                             size="sm"
                                             class="text-zinc-600 hover:text-zinc-700 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-300 dark:hover:bg-zinc-800"
-                                            title="View Analytics"
+                                            aria-label="View Analytics for {{ Str::limit($url->original_url, 30) }}"
                                         >
                                             <flux:icon name="chart-bar" class="w-4 h-4" />
                                         </flux:button>
@@ -303,7 +307,7 @@ new class extends Component
                                             variant="ghost"
                                             size="sm"
                                             class="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20"
-                                            title="Delete URL"
+                                            aria-label="Delete URL {{ Str::limit($url->original_url, 30) }}"
                                         >
                                             <flux:icon name="trash" class="w-4 h-4" />
                                         </flux:button>
@@ -334,18 +338,22 @@ new class extends Component
                             <div class="flex items-center gap-1">
                                 <flux:button
                                     wire:click="showQrCode({{ $url->id }})"
+                                    wire:loading.attr="disabled"
+                                    wire:target="showQrCode({{ $url->id }})"
                                     variant="ghost"
                                     size="sm"
                                     class="text-zinc-600 hover:text-zinc-700 dark:text-zinc-400"
-                                    title="Generate QR Code"
+                                    aria-label="Generate QR Code"
                                 >
-                                    <flux:icon name="qr-code" class="w-4 h-4" />
+                                    <flux:icon wire:loading.remove wire:target="showQrCode({{ $url->id }})" name="qr-code" class="w-4 h-4" />
+                                    <flux:icon wire:loading wire:target="showQrCode({{ $url->id }})" name="arrow-path" class="w-4 h-4 animate-spin" />
                                 </flux:button>
                                 <flux:button
                                     href="{{ route('url.analytics', $url->id) }}"
                                     variant="ghost"
                                     size="sm"
                                     class="text-zinc-600 hover:text-zinc-700 dark:text-zinc-400"
+                                    aria-label="View Analytics"
                                 >
                                     <flux:icon name="chart-bar" class="w-4 h-4" />
                                 </flux:button>
@@ -354,6 +362,7 @@ new class extends Component
                                     variant="ghost"
                                     size="sm"
                                     class="text-red-600 hover:text-red-700 dark:text-red-400"
+                                    aria-label="Delete URL"
                                 >
                                     <flux:icon name="trash" class="w-4 h-4" />
                                 </flux:button>
@@ -376,7 +385,8 @@ new class extends Component
                                     copied = true;
                                     setTimeout(() => copied = false, 2000);
                                 "
-                                class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0"
+                                class="p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-zinc-900"
+                                :aria-label="copied ? 'Copied to clipboard' : 'Copy short URL to clipboard'"
                             >
                                 <template x-if="!copied">
                                     <flux:icon name="clipboard" class="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
@@ -384,6 +394,7 @@ new class extends Component
                                 <template x-if="copied">
                                     <flux:icon name="check" class="w-4 h-4 text-green-500" />
                                 </template>
+                                <span class="sr-only" x-text="copied ? 'Copied!' : 'Copy to clipboard'"></span>
                             </button>
                         </div>
 
@@ -403,6 +414,9 @@ new class extends Component
     {{-- QR Code Modal --}}
     @if ($showingQrCode)
         <div
+            x-data="{ open: true }"
+            x-show="open"
+            x-on:keydown.escape.window="$wire.closeQrCode()"
             class="fixed inset-0 z-50 overflow-y-auto"
             aria-labelledby="qr-modal-title"
             role="dialog"
@@ -411,12 +425,29 @@ new class extends Component
             <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                 {{-- Background overlay --}}
                 <div
-                    class="fixed inset-0 bg-zinc-900/75 transition-opacity"
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 bg-zinc-900/75"
                     wire:click="closeQrCode"
+                    aria-hidden="true"
                 ></div>
 
                 {{-- Modal panel --}}
-                <div class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md sm:align-middle">
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl sm:my-8 sm:w-full sm:max-w-md sm:align-middle"
+                >
                     <div class="px-6 py-6">
                         <div class="text-center">
                             <div class="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30 mb-4">
@@ -470,27 +501,47 @@ new class extends Component
             $urlToDelete = $urls->firstWhere('id', $confirmingDeletion);
         @endphp
         <div
+            x-data="{ open: true }"
+            x-show="open"
+            x-on:keydown.escape.window="$wire.cancelDelete()"
             class="fixed inset-0 z-50 overflow-y-auto"
-            aria-labelledby="modal-title"
+            aria-labelledby="delete-modal-title"
             role="dialog"
             aria-modal="true"
         >
             <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                 {{-- Background overlay --}}
                 <div
-                    class="fixed inset-0 bg-zinc-900/75 transition-opacity"
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 bg-zinc-900/75"
                     wire:click="cancelDelete"
+                    aria-hidden="true"
                 ></div>
 
                 {{-- Modal panel --}}
-                <div class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl sm:my-8 sm:w-full sm:max-w-lg sm:align-middle"
+                >
                     <div class="px-6 py-6">
                         <div class="flex items-start gap-4">
                             <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
                                 <flux:icon name="exclamation-triangle" class="h-6 w-6 text-red-600 dark:text-red-400" />
                             </div>
                             <div class="flex-1">
-                                <flux:heading size="lg">Delete URL</flux:heading>
+                                <flux:heading size="lg" id="delete-modal-title">Delete URL</flux:heading>
                                 <flux:text class="mt-2">
                                     Are you sure you want to delete this URL? This action cannot be undone.
                                 </flux:text>
@@ -505,11 +556,15 @@ new class extends Component
                         </div>
                     </div>
                     <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-6 py-4 bg-zinc-50 dark:bg-zinc-800/50">
-                        <flux:button wire:click="cancelDelete" variant="ghost">
+                        <flux:button wire:click="cancelDelete" variant="ghost" wire:loading.attr="disabled" wire:target="deleteUrl">
                             Cancel
                         </flux:button>
-                        <flux:button wire:click="deleteUrl" variant="danger">
-                            Delete URL
+                        <flux:button wire:click="deleteUrl" variant="danger" wire:loading.attr="disabled" wire:target="deleteUrl">
+                            <span wire:loading.remove wire:target="deleteUrl">Delete URL</span>
+                            <span wire:loading wire:target="deleteUrl" class="flex items-center gap-2">
+                                <flux:icon name="arrow-path" class="w-4 h-4 animate-spin" />
+                                Deleting...
+                            </span>
                         </flux:button>
                     </div>
                 </div>

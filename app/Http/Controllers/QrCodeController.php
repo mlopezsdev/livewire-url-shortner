@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Url;
 use App\Services\QrCodeService;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class QrCodeController extends Controller
 {
@@ -15,14 +16,9 @@ class QrCodeController extends Controller
     /**
      * Download the QR code for a URL as a PNG file.
      */
-    public function download(int $urlId): Response
+    public function download(Url $url): Response
     {
-        $url = Url::findOrFail($urlId);
-
-        // Verify ownership
-        if ($url->user_id !== auth()->id()) {
-            abort(403, 'You are not authorized to download this QR code.');
-        }
+        Gate::authorize('generateQrCode', $url);
 
         $qrCodePng = $this->qrCodeService->generateQrCodePngForUrl($url, 400);
 

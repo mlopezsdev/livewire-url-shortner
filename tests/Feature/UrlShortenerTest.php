@@ -274,6 +274,6 @@ describe('Short Code Route Constraint', function () {
         $response = $this->actingAs($user)->get('/dashboard');
 
         $response->assertSuccessful();
-        $response->assertViewIs('dashboard');
+        $response->assertSeeLivewire('dashboard');
     });
 });

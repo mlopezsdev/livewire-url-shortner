@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title>{{ config('app.name', 'URL Shortener') }}</title>
+        <title>{{ config('app.name', 'Sniplink') }} - Shorten Your Links</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -21,9 +21,11 @@
         {{-- Header --}}
         <header class="w-full border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-                <a href="{{ route('home') }}" class="flex items-center gap-2">
-                    <flux:icon name="link" class="w-6 h-6 text-zinc-900 dark:text-white" />
-                    <span class="font-semibold text-lg text-zinc-900 dark:text-white">URL Shortener</span>
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5">
+                    <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-900 dark:bg-white">
+                        <flux:icon name="link" class="w-5 h-5 text-white dark:text-zinc-900" />
+                    </div>
+                    <span class="font-semibold text-xl text-zinc-900 dark:text-white">Sniplink</span>
                 </a>
 
                 <nav class="flex items-center gap-3">
@@ -68,7 +70,7 @@
         {{-- Footer --}}
         <footer class="border-t border-zinc-200 dark:border-zinc-800 py-6">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                &copy; {{ date('Y') }} URL Shortener. Built with Laravel.
+                &copy; {{ date('Y') }} Sniplink. Built with Laravel.
             </div>
         </footer>
 

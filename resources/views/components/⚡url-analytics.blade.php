@@ -193,19 +193,71 @@ class extends Component
 }; ?>
 
 <div class="space-y-6">
+    {{-- Flash Messages --}}
+    @if (session('success'))
+        <div
+            x-data="{ show: true }"
+            x-show="show"
+            x-init="setTimeout(() => show = false, 3000)"
+            x-transition:leave="transition ease-in duration-300"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="rounded-lg bg-green-50 dark:bg-green-900/20 p-4 border border-green-200 dark:border-green-800"
+            role="alert"
+        >
+            <div class="flex items-center gap-3">
+                <flux:icon name="check-circle" class="w-5 h-5 text-green-600 dark:text-green-400" />
+                <p class="text-sm font-medium text-green-800 dark:text-green-200">{{ session('success') }}</p>
+            </div>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div
+            x-data="{ show: true }"
+            x-show="show"
+            x-init="setTimeout(() => show = false, 3000)"
+            x-transition:leave="transition ease-in duration-300"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="rounded-lg bg-red-50 dark:bg-red-900/20 p-4 border border-red-200 dark:border-red-800"
+            role="alert"
+        >
+            <div class="flex items-center gap-3">
+                <flux:icon name="x-circle" class="w-5 h-5 text-red-600 dark:text-red-400" />
+                <p class="text-sm font-medium text-red-800 dark:text-red-200">{{ session('error') }}</p>
+            </div>
+        </div>
+    @endif
+
+    {{-- Breadcrumbs --}}
+    <nav class="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
+        <a href="{{ route('dashboard') }}" class="text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors">
+            Dashboard
+        </a>
+        <flux:icon name="chevron-right" class="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+        <span class="text-zinc-900 dark:text-zinc-100 font-medium">Analytics</span>
+    </nav>
+
     {{-- Header Section --}}
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div class="space-y-2">
-            <div class="flex items-center gap-3">
-                <flux:button href="{{ route('dashboard') }}" variant="ghost" size="sm" icon="arrow-left">
-                    Back to Dashboard
-                </flux:button>
-            </div>
             <flux:heading size="xl">URL Analytics</flux:heading>
+            <flux:text>Track performance and engagement for your short URL</flux:text>
         </div>
         <div>
-            <flux:button wire:click="generateQrCode" variant="primary" icon="qr-code">
-                Generate QR Code
+            <flux:button
+                wire:click="generateQrCode"
+                wire:loading.attr="disabled"
+                wire:target="generateQrCode"
+                variant="primary"
+                icon="qr-code"
+            >
+                <span wire:loading.remove wire:target="generateQrCode">Generate QR Code</span>
+                <span wire:loading wire:target="generateQrCode" class="flex items-center gap-2">
+                    <flux:icon name="arrow-path" class="w-4 h-4 animate-spin" />
+                    Generating...
+                </span>
             </flux:button>
         </div>
     </div>
@@ -232,8 +284,8 @@ class extends Component
                             copied = true;
                             setTimeout(() => copied = false, 2000);
                         "
-                        class="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
-                        title="Copy to clipboard"
+                        class="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-zinc-900"
+                        :aria-label="copied ? 'Copied to clipboard' : 'Copy short URL to clipboard'"
                     >
                         <template x-if="!copied">
                             <flux:icon name="clipboard" class="w-5 h-5 text-zinc-500 dark:text-zinc-400" />
@@ -241,6 +293,7 @@ class extends Component
                         <template x-if="copied">
                             <flux:icon name="check" class="w-5 h-5 text-green-500" />
                         </template>
+                        <span class="sr-only" x-text="copied ? 'Copied!' : 'Copy to clipboard'"></span>
                     </button>
                 </div>
             </div>
@@ -455,7 +508,7 @@ class extends Component
         <flux:button href="{{ route('dashboard') }}" variant="ghost" icon="arrow-left">
             Back to Dashboard
         </flux:button>
-        <flux:button wire:click="confirmDelete" variant="danger" icon="trash">
+        <flux:button wire:click="confirmDelete" variant="danger" icon="trash" aria-label="Delete this URL">
             Delete URL
         </flux:button>
     </div>
@@ -463,6 +516,9 @@ class extends Component
     {{-- QR Code Modal --}}
     @if ($showQrCodeModal)
         <div
+            x-data="{ open: true }"
+            x-show="open"
+            x-on:keydown.escape.window="$wire.closeQrModal()"
             class="fixed inset-0 z-50 overflow-y-auto"
             aria-labelledby="qr-modal-title"
             role="dialog"
@@ -471,12 +527,29 @@ class extends Component
             <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                 {{-- Background overlay --}}
                 <div
-                    class="fixed inset-0 bg-zinc-900/75 transition-opacity"
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 bg-zinc-900/75"
                     wire:click="closeQrModal"
+                    aria-hidden="true"
                 ></div>
 
                 {{-- Modal panel --}}
-                <div class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md sm:align-middle">
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl sm:my-8 sm:w-full sm:max-w-md sm:align-middle"
+                >
                     <div class="px-6 py-6">
                         <div class="text-center">
                             <div class="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30 mb-4">
@@ -535,27 +608,47 @@ class extends Component
     {{-- Delete Confirmation Modal --}}
     @if ($confirmingDeletion)
         <div
+            x-data="{ open: true }"
+            x-show="open"
+            x-on:keydown.escape.window="$wire.cancelDelete()"
             class="fixed inset-0 z-50 overflow-y-auto"
-            aria-labelledby="modal-title"
+            aria-labelledby="delete-modal-title"
             role="dialog"
             aria-modal="true"
         >
             <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                 {{-- Background overlay --}}
                 <div
-                    class="fixed inset-0 bg-zinc-900/75 transition-opacity"
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 bg-zinc-900/75"
                     wire:click="cancelDelete"
+                    aria-hidden="true"
                 ></div>
 
                 {{-- Modal panel --}}
-                <div class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle">
+                <div
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    class="relative inline-block transform overflow-hidden rounded-xl bg-white dark:bg-zinc-900 text-left align-bottom shadow-xl sm:my-8 sm:w-full sm:max-w-lg sm:align-middle"
+                >
                     <div class="px-6 py-6">
                         <div class="flex items-start gap-4">
                             <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
                                 <flux:icon name="exclamation-triangle" class="h-6 w-6 text-red-600 dark:text-red-400" />
                             </div>
                             <div class="flex-1">
-                                <flux:heading size="lg">Delete URL</flux:heading>
+                                <flux:heading size="lg" id="delete-modal-title">Delete URL</flux:heading>
                                 <flux:text class="mt-2">
                                     Are you sure you want to delete this URL? This will permanently remove the URL and all associated click analytics. This action cannot be undone.
                                 </flux:text>
@@ -568,11 +661,15 @@ class extends Component
                         </div>
                     </div>
                     <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-6 py-4 bg-zinc-50 dark:bg-zinc-800/50">
-                        <flux:button wire:click="cancelDelete" variant="ghost">
+                        <flux:button wire:click="cancelDelete" variant="ghost" wire:loading.attr="disabled" wire:target="deleteUrl">
                             Cancel
                         </flux:button>
-                        <flux:button wire:click="deleteUrl" variant="danger">
-                            Delete URL
+                        <flux:button wire:click="deleteUrl" variant="danger" wire:loading.attr="disabled" wire:target="deleteUrl">
+                            <span wire:loading.remove wire:target="deleteUrl">Delete URL</span>
+                            <span wire:loading wire:target="deleteUrl" class="flex items-center gap-2">
+                                <flux:icon name="arrow-path" class="w-4 h-4 animate-spin" />
+                                Deleting...
+                            </span>
                         </flux:button>
                     </div>
                 </div>
